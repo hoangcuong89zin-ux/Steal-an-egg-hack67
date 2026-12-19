@@ -12,17 +12,50 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Organize Android project structure
+        run: |
+          mkdir -p app/src/main/java/com/example/app
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/values
+          [ -f AndroidManifest.xml ] && mv AndroidManifest.xml app/src/main/
+          for f in *.java; do
+            if [ -f "$f" ]; then
+              PKG=$(grep "^package " "$f" | sed 's/package //;s/;//;s/\./\//g' | tr -d '\r')
+              if [ -n "$PKG" ]; then
+                mkdir -p "app/src/main/java/$PKG"
+                mv "$f" "app/src/main/java/$PKG/"
+              else
+                mv "$f" "app/src/main/java/com/example/app/"
+              fi
+            fi
+          done
+          for f in *.xml; do
+            if [ -f "$f" ]; then
+              if grep -q "<resources" "$f"; then
+                mv "$f" app/src/main/res/values/
+              else
+                mv "$f" app/src/main/res/layout/
+              fi
+            fi
+          done
+          if grep -q "com.android.application" build.gradle; then
+            mv build.gradle app/build.gradle
+            echo -e "buildscript {\n    repositories { google(); mavenCentral() }\n    dependencies { classpath 'com.android.tools.build:gradle:8.1.0' }\n}\nallprojects {\n    repositories { google(); mavenCentral() }\n}" > build.gradle
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.2'
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
