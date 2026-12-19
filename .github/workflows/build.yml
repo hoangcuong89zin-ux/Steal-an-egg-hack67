@@ -40,7 +40,7 @@ jobs:
           done
           if grep -q "com.android.application" build.gradle; then
             mv build.gradle app/build.gradle
-            echo -e "buildscript {\n    repositories { google(); mavenCentral() }\n    dependencies { classpath 'com.android.tools.build:gradle:8.1.0' }\n}\nallprojects {\n    repositories { google(); mavenCentral() }\n}" > build.gradle
+            echo -e "buildscript {\n  repositories {\n    google()\n    mavenCentral()\n  }\n  dependencies {\n    classpath 'com.android.tools.build:gradle:8.1.0'\n  }\n}" > build.gradle
           fi
 
       - name: Set up JDK 17
